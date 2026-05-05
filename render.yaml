@@ -1,0 +1,90 @@
+services:
+  # ── API Gateway ──────────────────────────────────────
+  - type: web
+    name: shopcloud-gateway
+    runtime: docker
+    dockerfilePath: ./api-gateway/Dockerfile
+    dockerContext: ./api-gateway
+    envVars:
+      - key: API_GATEWAY_PORT
+        value: 3000
+      - key: JWT_SECRET
+        sync: false
+      - key: AUTH_SERVICE_URL
+        value: https://shopcloud-auth.onrender.com
+      - key: PRODUCT_SERVICE_URL
+        value: https://shopcloud-products.onrender.com
+      - key: ORDER_SERVICE_URL
+        value: https://shopcloud-orders.onrender.com
+      - key: AI_SERVICE_URL
+        value: https://shopcloud-ai.onrender.com
+
+  # ── Auth Service ──────────────────────────────────────
+  - type: web
+    name: shopcloud-auth
+    runtime: docker
+    dockerfilePath: ./auth-service/Dockerfile
+    dockerContext: ./auth-service
+    envVars:
+      - key: AUTH_SERVICE_PORT
+        value: 3001
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
+
+  # ── Product Service ───────────────────────────────────
+  - type: web
+    name: shopcloud-products
+    runtime: docker
+    dockerfilePath: ./product-service/Dockerfile
+    dockerContext: ./product-service
+    envVars:
+      - key: PRODUCT_SERVICE_PORT
+        value: 3002
+      - key: MONGODB_URI
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: BASE_URL
+        value: https://shopcloud-gateway.onrender.com
+
+  # ── Order Service ─────────────────────────────────────
+  - type: web
+    name: shopcloud-orders
+    runtime: docker
+    dockerfilePath: ./order-service/Dockerfile
+    dockerContext: ./order-service
+    envVars:
+      - key: ORDER_SERVICE_PORT
+        value: 3003
+      - key: MONGODB_URI
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: PRODUCT_SERVICE_URL
+        value: https://shopcloud-products.onrender.com
+
+  # ── AI Service ────────────────────────────────────────
+  - type: web
+    name: shopcloud-ai
+    runtime: docker
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    envVars:
+      - key: AI_SERVICE_PORT
+        value: 3004
+      - key: GROQ_API_KEY
+        sync: false
+
+  # ── Frontend ──────────────────────────────────────────
+  - type: web
+    name: shopcloud-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      - key: GATEWAY_HOST
+        value: shopcloud-gateway.onrender.com

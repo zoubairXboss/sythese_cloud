@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: shopcloud-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: shopcloud-gateway
+    ports:
+      - "3000:3000"
+    env_file: ./api-gateway/.env
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:3001
+      PRODUCT_SERVICE_URL: http://product-service:3002
+      ORDER_SERVICE_URL: http://order-service:3003
+      AI_SERVICE_URL: http://ai-service:3004
+    depends_on:
+      - auth-service
+      - product-service
+      - order-service
+      - ai-service
+
+  auth-service:
+    build: ./auth-service
+    container_name: shopcloud-auth
+    ports:
+      - "3001:3001"
+    env_file: ./auth-service/.env
+
+  product-service:
+    build: ./product-service
+    container_name: shopcloud-products
+    ports:
+      - "3002:3002"
+    env_file: ./product-service/.env
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  order-service:
+    build: ./order-service
+    container_name: shopcloud-orders
+    ports:
+      - "3003:3003"
+    env_file: ./order-service/.env
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      PRODUCT_SERVICE_URL: http://product-service:3002
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  ai-service:
+    build: ./ai-service
+    container_name: shopcloud-ai
+    ports:
+      - "3004:3004"
+    env_file: ./ai-service/.env
+
+  frontend:
+    build: ./frontend
+    container_name: shopcloud-frontend
+    ports:
+      - "8080:80"
+    environment:
+      GATEWAY_URL: http://api-gateway:3000
+    depends_on:
+      - api-gateway

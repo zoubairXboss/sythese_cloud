@@ -1,0 +1,323 @@
+### ShopCloud API Tests
+### Use with VS Code REST Client extension (Ctrl+Shift+P → "REST Client: Send Request")
+### Replace token after login
+
+@base  = http://localhost:3000/api
+@token = YOUR_JWT_TOKEN_HERE
+
+# ═══════════════════════════════════════════════════════
+#  AUTH SERVICE
+# ═══════════════════════════════════════════════════════
+
+### Register a new user
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "secret123"
+}
+
+###
+
+### Register an admin user
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Admin User",
+  "email": "admin@shopcloud.com",
+  "password": "admin1234"
+}
+
+###
+
+### Login — copy token from response into @token above
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "john@example.com",
+  "password": "secret123"
+}
+
+###
+
+### Get current authenticated user
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+###
+
+### Verify token (internal use)
+POST {{base}}/auth/verify
+Content-Type: application/json
+
+{
+  "token": "{{token}}"
+}
+
+###
+
+
+# ═══════════════════════════════════════════════════════
+#  PRODUCT SERVICE
+# ═══════════════════════════════════════════════════════
+
+### Get all products (paginated)
+GET {{base}}/products?page=1&limit=9
+
+###
+
+### Filter by category
+GET {{base}}/products?category=electronics&page=1&limit=9
+
+###
+
+### Search products
+GET {{base}}/products?search=headphones
+
+###
+
+### Filter by price range + sort
+GET {{base}}/products?minPrice=10&maxPrice=200&sort=price
+
+###
+
+### Get a single product (replace ID)
+GET {{base}}/products/PRODUCT_ID_HERE
+
+###
+
+### Create a product
+POST {{base}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Wireless Bluetooth Headphones",
+  "description": "Premium noise-cancelling headphones with 30-hour battery life.",
+  "price": 79.99,
+  "category": "electronics",
+  "stock": 50,
+  "image": "https://via.placeholder.com/400x300?text=Headphones"
+}
+
+###
+
+### Update a product (replace ID)
+PUT {{base}}/products/PRODUCT_ID_HERE
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "price": 69.99,
+  "stock": 45
+}
+
+###
+
+### Delete a product (replace ID)
+DELETE {{base}}/products/PRODUCT_ID_HERE
+Authorization: Bearer {{token}}
+
+###
+
+### Update product stock (replace ID)
+PATCH {{base}}/products/PRODUCT_ID_HERE/stock
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 5
+}
+
+###
+
+
+# ═══════════════════════════════════════════════════════
+#  ORDER SERVICE
+# ═══════════════════════════════════════════════════════
+
+### Create an order (requires auth)
+POST {{base}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "product": "PRODUCT_ID_HERE",
+      "name": "Wireless Bluetooth Headphones",
+      "price": 79.99,
+      "quantity": 2,
+      "image": ""
+    }
+  ],
+  "shippingAddress": {
+    "street": "123 Hassan II Avenue",
+    "city": "Casablanca",
+    "country": "Morocco",
+    "zipCode": "20000",
+    "phone": "+212 661 234 567"
+  },
+  "paymentMethod": "card"
+}
+
+###
+
+### Get my orders (requires auth)
+GET {{base}}/orders
+Authorization: Bearer {{token}}
+
+###
+
+### Get all orders — admin only
+GET {{base}}/orders/all
+Authorization: Bearer {{token}}
+
+###
+
+### Get a single order (replace ID)
+GET {{base}}/orders/ORDER_ID_HERE
+Authorization: Bearer {{token}}
+
+###
+
+### Update order status — admin (replace ID)
+PATCH {{base}}/orders/ORDER_ID_HERE/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "confirmed"
+}
+
+###
+
+### Update order status — shipped
+PATCH {{base}}/orders/ORDER_ID_HERE/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "shipped"
+}
+
+###
+
+### Update order status — delivered
+PATCH {{base}}/orders/ORDER_ID_HERE/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "delivered"
+}
+
+###
+
+
+# ═══════════════════════════════════════════════════════
+#  AI SERVICE  (powered by Groq — LLaMA 3.1)
+# ═══════════════════════════════════════════════════════
+
+### Generate AI product description
+POST {{base}}/ai/description
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "productName": "Wireless Noise-Cancelling Headphones",
+  "category": "electronics",
+  "keywords": "bluetooth, 30h battery, foldable, premium sound"
+}
+
+###
+
+### Get AI product recommendations
+POST {{base}}/ai/recommendations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "purchaseHistory": ["Wireless Headphones", "Phone Case", "USB-C Cable"],
+  "availableCategories": ["electronics", "clothing", "home", "sports", "beauty"]
+}
+
+###
+
+### AI customer support chat
+POST {{base}}/ai/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "message": "What is your return policy?",
+  "history": []
+}
+
+###
+
+### AI chat — follow-up message
+POST {{base}}/ai/chat
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "message": "How long does shipping take to Morocco?",
+  "history": [
+    { "role": "user",      "content": "What is your return policy?" },
+    { "role": "assistant", "content": "Our return policy allows returns within 30 days of purchase." }
+  ]
+}
+
+###
+
+### Generate AI review summary
+POST {{base}}/ai/review-summary
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reviews": [
+    "Great product, very fast shipping!",
+    "Good quality but a bit expensive.",
+    "Exactly as described, very happy with my purchase.",
+    "Packaging was slightly damaged but product is fine.",
+    "Would definitely recommend to friends."
+  ]
+}
+
+###
+
+
+# ═══════════════════════════════════════════════════════
+#  HEALTH CHECKS
+# ═══════════════════════════════════════════════════════
+
+### API Gateway
+GET http://localhost:3000/health
+
+###
+
+### Auth Service
+GET http://localhost:3001/health
+
+###
+
+### Product Service
+GET http://localhost:3002/health
+
+###
+
+### Order Service
+GET http://localhost:3003/health
+
+###
+
+### AI Service
+GET http://localhost:3004/health
+
+###
